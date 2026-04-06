@@ -1,0 +1,52 @@
+{
+  "name": "feedback-widget",
+  "version": "0.1.0",
+  "description": "Embeddable Lit feedback widget with shared Zod schema and optional Nitro demo backend.",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./schema": {
+      "types": "./dist/schema.d.ts",
+      "import": "./dist/schema.js",
+      "default": "./dist/schema.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "dev": "concurrently -n client,server -c blue,green \"bun run dev:client\" \"bun run dev:server\"",
+    "dev:client": "vite --host 127.0.0.1",
+    "dev:server": "nitro dev --host 127.0.0.1 --port 3001",
+    "build": "bun run build:package && bun run build:client && bun run build:server",
+    "build:package": "bun run clean && vite build --mode package && tsc -p tsconfig.build.json",
+    "build:client": "vite build",
+    "build:server": "nitro build",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "h3": "^2.0.1-rc.20",
+    "html-to-image": "^1.11.13",
+    "lit": "^3.3.2",
+    "nitropack": "^2.13.3",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.11",
+    "concurrently": "^9.2.1",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.5"
+  }
+}
