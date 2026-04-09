@@ -18,13 +18,32 @@ bun run typecheck
 bun run build:package
 ```
 
+## Local dogfooding workflow
+
+If another local app consumes this package via `file:../../../../feedback-widget`, it will use the built package output from `dist`.
+
+That means after changing widget source you should either:
+
+```bash
+bun run build:package
+```
+
+or keep the package build hot with:
+
+```bash
+bun run dev:package
+```
+
 ## Packaging
 
 This repo ships as a packageable web component plus shared schema exports.
 
 ```ts
-import 'feedback-widget';
-import { feedbackSubmissionSchema, type FeedbackSubmission } from 'feedback-widget/schema';
+import '@ryanmoreau/feedback-widget';
+import {
+  feedbackSubmissionSchema,
+  type FeedbackSubmission,
+} from '@ryanmoreau/feedback-widget/schema';
 ```
 
 Host apps can use the widget and point `api-url` at their own backend. The bundled Nitro server in this repo is only a reference/demo integration path.
@@ -65,6 +84,7 @@ Attributes and properties:
 - `description`
 - `version`
 - `project`
+- `size="sm|md|lg"`
 - `position="bottom-right|bottom-left"`
 - `accent-color`
 - `trigger-image`

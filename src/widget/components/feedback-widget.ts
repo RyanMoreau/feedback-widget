@@ -6,6 +6,23 @@ import { feedbackSubmissionSchema, type FeedbackPin, type FeedbackSubmission } f
 type AnnotationTool = 'highlight' | 'draw' | 'pin';
 type WidgetPhase = 'idle' | 'annotate' | 'form';
 type WidgetPosition = 'bottom-right' | 'bottom-left';
+type WidgetSize = 'sm' | 'md' | 'lg';
+type OverlayPoint = { x: number; y: number };
+type HighlightAnnotation = { id: string; x: number; y: number; width: number; height: number };
+type StrokeAnnotation = { id: string; points: OverlayPoint[] };
+type PinAnnotation = FeedbackPin & { id: string };
+type AnnotationHistoryEntry =
+  | { kind: 'highlight'; id: string }
+  | { kind: 'stroke'; id: string }
+  | { kind: 'pin'; id: string };
+type DragMode =
+  | 'idle'
+  | 'create-highlight'
+  | 'move-highlight'
+  | 'resize-highlight'
+  | 'draw-stroke'
+  | 'move-pin'
+  | 'move-stroke';
 
 @customElement('feedback-widget')
 export class FeedbackWidgetElement extends LitElement {
@@ -14,6 +31,9 @@ export class FeedbackWidgetElement extends LitElement {
       --feedback-accent: #295f49;
       --feedback-accent-soft: #dff3df;
       --feedback-accent-contrast: #ffffff;
+      --feedback-launcher-bg: radial-gradient(circle at 30% 30%, #f7ffe6 0%, #b9e5be 32%, #63afc7 62%, #87c691 100%);
+      --feedback-launcher-size: 78px;
+      --feedback-launcher-image-size: 50%;
       --feedback-border: rgba(28, 58, 46, 0.12);
       --feedback-shadow: 0 24px 60px rgba(18, 38, 30, 0.22);
       --feedback-text: #163126;
@@ -41,16 +61,15 @@ export class FeedbackWidgetElement extends LitElement {
     }
 
     .launcher {
-      width: 92px;
-      height: 92px;
+      width: var(--feedback-launcher-size);
+      height: var(--feedback-launcher-size);
       padding: 0;
       border: 0;
       border-radius: 999px;
       overflow: hidden;
       cursor: pointer;
       box-shadow: 0 18px 42px rgba(34, 68, 54, 0.28);
-      background:
-        radial-gradient(circle at 30% 30%, #f7ffe6 0%, #b9e5be 32%, #63afc7 62%, #87c691 100%);
+      background: var(--feedback-launcher-bg);
       transition: transform 180ms ease, box-shadow 180ms ease;
     }
 
@@ -70,16 +89,32 @@ export class FeedbackWidgetElement extends LitElement {
     }
 
     .launcher img {
-      width: 100%;
-      height: 100%;
+      width: var(--feedback-launcher-image-size);
+      height: var(--feedback-launcher-image-size);
       display: block;
-      object-fit: cover;
+      object-fit: contain;
+      margin: auto;
+    }
+
+    :host([size='sm']) {
+      --feedback-launcher-size: 64px;
+      --feedback-launcher-image-size: 46%;
+    }
+
+    :host([size='md']) {
+      --feedback-launcher-size: 78px;
+      --feedback-launcher-image-size: 50%;
+    }
+
+    :host([size='lg']) {
+      --feedback-launcher-size: 92px;
+      --feedback-launcher-image-size: 54%;
     }
 
     .tooltip {
       position: absolute;
-      right: 108px;
-      bottom: 30px;
+      top: 50%;
+      right: calc(var(--feedback-launcher-size) + 16px);
       padding: 10px 14px;
       border-radius: 999px;
       white-space: nowrap;
@@ -87,19 +122,19 @@ export class FeedbackWidgetElement extends LitElement {
       color: white;
       font-size: 13px;
       opacity: 0;
-      transform: translateY(4px);
+      transform: translateY(calc(-50% + 4px));
       pointer-events: none;
       transition: opacity 180ms ease, transform 180ms ease;
     }
 
     :host([position='bottom-left']) .tooltip {
       right: auto;
-      left: 108px;
+      left: calc(var(--feedback-launcher-size) + 16px);
     }
 
     :host(:hover) .tooltip {
       opacity: 1;
-      transform: translateY(0);
+      transform: translateY(-50%);
     }
 
     .annotate-bar {
@@ -135,6 +170,28 @@ export class FeedbackWidgetElement extends LitElement {
     .secondary,
     .primary {
       padding: 10px 14px;
+    }
+
+    .button-content {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 8px;
+      border: 1px solid color-mix(in srgb, var(--feedback-text) 12%, white);
+      background: color-mix(in srgb, white 88%, var(--feedback-text));
+      color: var(--feedback-muted);
+      font-size: 11px;
+      line-height: 1;
+      letter-spacing: 0.01em;
     }
 
     .tool.active,
@@ -195,6 +252,11 @@ export class FeedbackWidgetElement extends LitElement {
       transform: translateY(0) scale(1);
       opacity: 1;
       pointer-events: auto;
+    }
+
+    .modal > * {
+      position: relative;
+      z-index: 1;
     }
 
     .section {
@@ -261,6 +323,8 @@ export class FeedbackWidgetElement extends LitElement {
 
     .chip {
       padding: 10px 12px;
+      position: relative;
+      z-index: 2;
     }
 
     .rating button {
@@ -270,6 +334,20 @@ export class FeedbackWidgetElement extends LitElement {
       border: 1px solid var(--feedback-border);
       background: white;
       cursor: pointer;
+      position: relative;
+      z-index: 2;
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+    }
+
+    .rating button:hover {
+      transform: translateY(-1px);
+      border-color: color-mix(in srgb, var(--feedback-accent) 35%, white);
+    }
+
+    .rating button.active {
+      background: var(--feedback-accent-soft);
+      border-color: var(--feedback-accent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--feedback-accent) 18%, transparent);
     }
 
     label {
@@ -305,6 +383,15 @@ export class FeedbackWidgetElement extends LitElement {
       grid-template-columns: 28px 1fr auto;
       gap: 10px;
       align-items: center;
+      padding: 8px;
+      border-radius: 16px;
+      border: 1px solid transparent;
+      transition: border-color 160ms ease, background 160ms ease;
+    }
+
+    .pin-note.selected {
+      background: color-mix(in srgb, var(--feedback-accent) 6%, white);
+      border-color: color-mix(in srgb, var(--feedback-accent) 18%, white);
     }
 
     .pin-badge {
@@ -356,8 +443,8 @@ export class FeedbackWidgetElement extends LitElement {
       }
 
       .launcher {
-        width: 76px;
-        height: 76px;
+        width: calc(var(--feedback-launcher-size) - 10px);
+        height: calc(var(--feedback-launcher-size) - 10px);
       }
 
       .modal {
@@ -377,6 +464,10 @@ export class FeedbackWidgetElement extends LitElement {
         flex-wrap: wrap;
         justify-content: center;
       }
+
+      kbd {
+        display: none;
+      }
     }
   `;
 
@@ -387,7 +478,9 @@ export class FeedbackWidgetElement extends LitElement {
   @property({ type: String }) version = '';
   @property({ type: String }) project = '';
   @property({ type: String, reflect: true }) position: WidgetPosition = 'bottom-right';
+  @property({ type: String, reflect: true }) size: WidgetSize = 'md';
   @property({ type: String, attribute: 'accent-color' }) accentColor = '';
+  @property({ type: String, attribute: 'launcher-background' }) launcherBackground = '';
   @property({ type: String, attribute: 'trigger-image' }) triggerImage = '/trigger-art.svg';
   @property({ type: Boolean, reflect: true }) disabled = false;
   @property({ type: Boolean, attribute: 'screenshot-enabled' }) screenshotEnabled = true;
@@ -421,32 +514,380 @@ export class FeedbackWidgetElement extends LitElement {
   @state() private message = '';
   @state() private screenshot: string | null = null;
   @state() private screenshotLoading = false;
-  @state() private pins: FeedbackPin[] = [];
+  @state() private pins: PinAnnotation[] = [];
   @state() private tool: AnnotationTool = 'highlight';
   @state() private isSubmitting = false;
   @state() private success = false;
   @state() private error = '';
   @state() private hasAnnotations = false;
+  @state() private canUndo = false;
 
   private overlayCanvas: HTMLCanvasElement | null = null;
+  private overlayRatio = 1;
   private drawing = false;
-  private lastPoint: { x: number; y: number } | null = null;
-  private highlightStart: { x: number; y: number } | null = null;
-  private savedCanvasState: ImageData | null = null;
   private idempotencyKey: string | null = null;
+  private highlights: HighlightAnnotation[] = [];
+  private strokes: StrokeAnnotation[] = [];
+  private history: AnnotationHistoryEntry[] = [];
+  private selectedHighlightId: string | null = null;
+  private selectedStrokeId: string | null = null;
+  private selectedPinId: string | null = null;
+  private dragMode: DragMode = 'idle';
+  private dragAnchor: OverlayPoint | null = null;
+  private activeStrokePoints: OverlayPoint[] = [];
+  private previewHighlight: HighlightAnnotation | null = null;
 
   private get categoryList(): string[] {
     return this.categories.split(',').map((item) => item.trim()).filter(Boolean);
   }
 
+  private get accentColorValue(): string {
+    return this.accentColor || '#295f49';
+  }
+
+  private get selectedHighlight(): HighlightAnnotation | null {
+    return this.highlights.find((highlight) => highlight.id === this.selectedHighlightId) ?? null;
+  }
+
+  private get selectedStroke(): StrokeAnnotation | null {
+    return this.strokes.find((stroke) => stroke.id === this.selectedStrokeId) ?? null;
+  }
+
+  private get selectedPin(): PinAnnotation | null {
+    return this.pins.find((pin) => pin.id === this.selectedPinId) ?? null;
+  }
+
+  private clearSelection() {
+    this.selectedHighlightId = null;
+    this.selectedStrokeId = null;
+    this.selectedPinId = null;
+  }
+
+  private syncAnnotationState() {
+    this.hasAnnotations = Boolean(this.highlights.length || this.strokes.length || this.pins.length);
+    this.canUndo = this.history.length > 0;
+  }
+
+  private getOverlayContext() {
+    return this.overlayCanvas?.getContext('2d') ?? null;
+  }
+
+  private redrawOverlay() {
+    if (!this.overlayCanvas) return;
+    const ctx = this.getOverlayContext();
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+    for (const highlight of this.highlights) {
+      this.drawHighlight(ctx, highlight, highlight.id === this.selectedHighlightId);
+    }
+
+    if (this.previewHighlight) {
+      this.drawHighlight(ctx, this.previewHighlight, false);
+    }
+
+    for (const stroke of this.strokes) {
+      this.drawStroke(ctx, stroke.points, stroke.id === this.selectedStrokeId);
+    }
+
+    if (this.activeStrokePoints.length > 1) {
+      this.drawStroke(ctx, this.activeStrokePoints);
+    }
+
+    this.drawPins(ctx);
+  }
+
+  private drawHighlight(ctx: CanvasRenderingContext2D, highlight: HighlightAnnotation, selected: boolean) {
+    ctx.fillStyle = `${this.accentColorValue}33`;
+    ctx.fillRect(highlight.x, highlight.y, highlight.width, highlight.height);
+    ctx.strokeStyle = this.accentColorValue;
+    ctx.lineWidth = selected ? 3 : 2;
+    ctx.setLineDash([8, 4]);
+    ctx.strokeRect(highlight.x, highlight.y, highlight.width, highlight.height);
+    ctx.setLineDash([]);
+
+    if (!selected) return;
+
+    const handleSize = 10;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(
+      highlight.x + highlight.width - handleSize / 2,
+      highlight.y + highlight.height - handleSize / 2,
+      handleSize,
+      handleSize,
+    );
+    ctx.strokeStyle = this.accentColorValue;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(
+      highlight.x + highlight.width - handleSize / 2,
+      highlight.y + highlight.height - handleSize / 2,
+      handleSize,
+      handleSize,
+    );
+  }
+
+  private drawStroke(ctx: CanvasRenderingContext2D, points: OverlayPoint[], selected = false) {
+    if (points.length < 2) return;
+    ctx.strokeStyle = this.accentColorValue;
+    ctx.lineWidth = selected ? 6 : 4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (const point of points.slice(1)) {
+      ctx.lineTo(point.x, point.y);
+    }
+    ctx.stroke();
+  }
+
+  private drawPins(ctx: CanvasRenderingContext2D) {
+    this.pins.forEach((pin, index) => {
+      const x = (pin.x / 100) * window.innerWidth;
+      const y = (pin.y / 100) * window.innerHeight;
+      const selected = pin.id === this.selectedPinId;
+      if (selected) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y, 20, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = this.accentColorValue;
+      ctx.beginPath();
+      ctx.arc(x, y, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(index + 1), x, y);
+    });
+  }
+
+  private getResizeHandleBounds(highlight: HighlightAnnotation) {
+    const handleSize = 16;
+    return {
+      x: highlight.x + highlight.width - handleSize / 2,
+      y: highlight.y + highlight.height - handleSize / 2,
+      width: handleSize,
+      height: handleSize,
+    };
+  }
+
+  private isPointInRect(point: OverlayPoint, rect: { x: number; y: number; width: number; height: number }) {
+    return (
+      point.x >= rect.x &&
+      point.x <= rect.x + rect.width &&
+      point.y >= rect.y &&
+      point.y <= rect.y + rect.height
+    );
+  }
+
+  private findHighlightAt(point: OverlayPoint) {
+    return [...this.highlights].reverse().find((highlight) => this.isPointInRect(point, highlight)) ?? null;
+  }
+
+  private findPinAt(point: OverlayPoint) {
+    return (
+      [...this.pins].reverse().find((pin) => {
+        const x = (pin.x / 100) * window.innerWidth;
+        const y = (pin.y / 100) * window.innerHeight;
+        return Math.hypot(point.x - x, point.y - y) <= 18;
+      }) ?? null
+    );
+  }
+
+  private distanceToSegment(point: OverlayPoint, start: OverlayPoint, end: OverlayPoint) {
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    if (dx === 0 && dy === 0) return Math.hypot(point.x - start.x, point.y - start.y);
+
+    const t = Math.max(0, Math.min(1, ((point.x - start.x) * dx + (point.y - start.y) * dy) / (dx * dx + dy * dy)));
+    const projection = {
+      x: start.x + t * dx,
+      y: start.y + t * dy,
+    };
+    return Math.hypot(point.x - projection.x, point.y - projection.y);
+  }
+
+  private findStrokeAt(point: OverlayPoint) {
+    return (
+      [...this.strokes].reverse().find((stroke) => {
+        for (let index = 1; index < stroke.points.length; index += 1) {
+          if (this.distanceToSegment(point, stroke.points[index - 1], stroke.points[index]) <= 8) {
+            return true;
+          }
+        }
+        return false;
+      }) ?? null
+    );
+  }
+
+  private updateOverlayCursor(point?: OverlayPoint) {
+    if (!this.overlayCanvas) return;
+
+    if (!point) {
+      this.overlayCanvas.style.cursor = this.tool === 'pin' ? 'copy' : 'crosshair';
+      return;
+    }
+
+    if (this.tool === 'draw') {
+      if (this.findStrokeAt(point)) {
+        this.overlayCanvas.style.cursor = 'move';
+        return;
+      }
+      this.overlayCanvas.style.cursor = 'crosshair';
+      return;
+    }
+
+    if (this.tool === 'pin') {
+      this.overlayCanvas.style.cursor = this.findPinAt(point) ? 'move' : 'copy';
+      return;
+    }
+
+    const selectedHighlight = this.selectedHighlight;
+    if (selectedHighlight && this.isPointInRect(point, this.getResizeHandleBounds(selectedHighlight))) {
+      this.overlayCanvas.style.cursor = 'nwse-resize';
+      return;
+    }
+
+    if (this.findHighlightAt(point)) {
+      this.overlayCanvas.style.cursor = 'move';
+      return;
+    }
+
+    this.overlayCanvas.style.cursor = 'crosshair';
+  }
+
+  private setTool(nextTool: AnnotationTool) {
+    this.tool = nextTool;
+    this.clearSelection();
+    this.previewHighlight = null;
+    this.redrawOverlay();
+    this.updateOverlayCursor();
+  }
+
+  private undoLastAnnotation = () => {
+    const lastEntry = this.history.pop();
+    if (!lastEntry) return;
+
+    if (lastEntry.kind === 'highlight') {
+      this.highlights = this.highlights.filter((highlight) => highlight.id !== lastEntry.id);
+      if (this.selectedHighlightId === lastEntry.id) {
+        this.selectedHighlightId = null;
+      }
+    } else if (lastEntry.kind === 'stroke') {
+      this.strokes = this.strokes.filter((stroke) => stroke.id !== lastEntry.id);
+      if (this.selectedStrokeId === lastEntry.id) {
+        this.selectedStrokeId = null;
+      }
+    } else {
+      this.pins = this.pins.filter((pin) => pin.id !== lastEntry.id);
+      if (this.selectedPinId === lastEntry.id) {
+        this.selectedPinId = null;
+      }
+    }
+
+    this.syncAnnotationState();
+    this.redrawOverlay();
+  };
+
+  private onWindowKeyDown = (event: KeyboardEvent) => {
+    if (this.phase !== 'annotate') return;
+
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      this.undoLastAnnotation();
+      this.updateOverlayCursor();
+      return;
+    }
+
+    if (event.key === 'h' || event.key === 'H') {
+      event.preventDefault();
+      this.setTool('highlight');
+      return;
+    }
+
+    if (event.key === 'd' || event.key === 'D') {
+      event.preventDefault();
+      this.setTool('draw');
+      return;
+    }
+
+    if (event.key === 'p' || event.key === 'P') {
+      event.preventDefault();
+      this.setTool('pin');
+      return;
+    }
+
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      this.finishAnnotating();
+      return;
+    }
+
+    if (event.key !== 'Escape') return;
+
+    if (this.selectedHighlightId) {
+      this.highlights = this.highlights.filter((highlight) => highlight.id !== this.selectedHighlightId);
+      this.history = this.history.filter(
+        (entry) => !(entry.kind === 'highlight' && entry.id === this.selectedHighlightId),
+      );
+      this.selectedHighlightId = null;
+      this.syncAnnotationState();
+      this.redrawOverlay();
+      this.updateOverlayCursor();
+      event.preventDefault();
+      return;
+    }
+
+    if (this.selectedStrokeId) {
+      this.strokes = this.strokes.filter((stroke) => stroke.id !== this.selectedStrokeId);
+      this.history = this.history.filter((entry) => !(entry.kind === 'stroke' && entry.id === this.selectedStrokeId));
+      this.selectedStrokeId = null;
+      this.syncAnnotationState();
+      this.redrawOverlay();
+      this.updateOverlayCursor();
+      event.preventDefault();
+      return;
+    }
+
+    if (this.selectedPinId) {
+      this.pins = this.pins.filter((pin) => pin.id !== this.selectedPinId);
+      this.history = this.history.filter((entry) => !(entry.kind === 'pin' && entry.id === this.selectedPinId));
+      this.selectedPinId = null;
+      this.syncAnnotationState();
+      this.redrawOverlay();
+      this.updateOverlayCursor();
+      event.preventDefault();
+      return;
+    }
+
+    if (this.previewHighlight) {
+      this.previewHighlight = null;
+      this.dragMode = 'idle';
+      this.drawing = false;
+      this.redrawOverlay();
+      this.updateOverlayCursor();
+      event.preventDefault();
+    }
+  };
+
   connectedCallback() {
     super.connectedCallback();
     this.applyThemeTokens();
+    window.addEventListener('keydown', this.onWindowKeyDown);
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener('keydown', this.onWindowKeyDown);
+    super.disconnectedCallback();
   }
 
   updated(changedProperties: Map<string, unknown>) {
     super.updated(changedProperties);
-    if (changedProperties.has('accentColor')) {
+    if (changedProperties.has('accentColor') || changedProperties.has('launcherBackground')) {
       this.applyThemeTokens();
     }
   }
@@ -464,16 +905,23 @@ export class FeedbackWidgetElement extends LitElement {
     if (!this.accentColor) {
       this.style.removeProperty('--feedback-accent');
       this.style.removeProperty('--feedback-accent-soft');
+    } else {
+      this.style.setProperty('--feedback-accent', this.accentColor);
+      this.style.setProperty('--feedback-accent-soft', `${this.accentColor}1A`);
+    }
+
+    if (!this.launcherBackground) {
+      this.style.removeProperty('--feedback-launcher-bg');
       return;
     }
 
-    this.style.setProperty('--feedback-accent', this.accentColor);
-    this.style.setProperty('--feedback-accent-soft', `${this.accentColor}1A`);
+    this.style.setProperty('--feedback-launcher-bg', this.launcherBackground);
   }
 
   private startAnnotating() {
     if (this.disabled) return;
     this.phase = 'annotate';
+    this.style.zIndex = '10003';
     this.error = '';
     this.dispatchEvent(new CustomEvent('feedback-opened', { bubbles: true, composed: true }));
     this.createOverlay();
@@ -487,6 +935,7 @@ export class FeedbackWidgetElement extends LitElement {
   private closeWidget() {
     this.removeOverlay();
     this.phase = 'idle';
+    this.style.zIndex = '';
     this.reset();
     this.dispatchEvent(new CustomEvent('feedback-closed', { bubbles: true, composed: true }));
   }
@@ -503,13 +952,25 @@ export class FeedbackWidgetElement extends LitElement {
     this.success = false;
     this.error = '';
     this.hasAnnotations = false;
+    this.canUndo = false;
     this.idempotencyKey = null;
+    this.highlights = [];
+    this.strokes = [];
+    this.history = [];
+    this.selectedHighlightId = null;
+    this.selectedStrokeId = null;
+    this.selectedPinId = null;
+    this.dragMode = 'idle';
+    this.dragAnchor = null;
+    this.activeStrokePoints = [];
+    this.previewHighlight = null;
   }
 
   private createOverlay() {
     this.removeOverlay();
     const canvas = document.createElement('canvas');
     const ratio = window.devicePixelRatio || 1;
+    this.overlayRatio = ratio;
     canvas.width = window.innerWidth * ratio;
     canvas.height = window.innerHeight * ratio;
     canvas.style.cssText = 'position:fixed;inset:0;z-index:10001;width:100vw;height:100vh;cursor:crosshair;touch-action:none;';
@@ -528,6 +989,8 @@ export class FeedbackWidgetElement extends LitElement {
 
     document.body.appendChild(canvas);
     this.overlayCanvas = canvas;
+    this.redrawOverlay();
+    this.updateOverlayCursor();
   }
 
   private removeOverlay() {
@@ -543,112 +1006,215 @@ export class FeedbackWidgetElement extends LitElement {
   }
 
   private onOverlayDown = (event: MouseEvent | TouchEvent) => {
+    event.preventDefault();
+    const point = this.getOverlayPoint(event);
+
     if (this.tool === 'pin') {
-      this.addOverlayPin(event);
+      const targetPin = this.findPinAt(point);
+      if (targetPin) {
+        this.clearSelection();
+        this.selectedPinId = targetPin.id;
+        this.dragMode = 'move-pin';
+        this.drawing = true;
+        this.redrawOverlay();
+        return;
+      }
+
+      this.addOverlayPin(point);
       return;
     }
 
-    event.preventDefault();
     this.drawing = true;
-    const point = this.getOverlayPoint(event);
-    this.lastPoint = point;
 
-    if (this.tool === 'highlight' && this.overlayCanvas) {
-      const ctx = this.overlayCanvas.getContext('2d');
-      if (!ctx) return;
-      this.highlightStart = point;
-      this.savedCanvasState = ctx.getImageData(0, 0, this.overlayCanvas.width, this.overlayCanvas.height);
+    if (this.tool === 'draw') {
+      const targetStroke = this.findStrokeAt(point);
+      if (targetStroke) {
+        this.clearSelection();
+        this.selectedStrokeId = targetStroke.id;
+        this.dragMode = 'move-stroke';
+        this.dragAnchor = point;
+        this.redrawOverlay();
+        return;
+      }
+
+      this.clearSelection();
+      this.dragMode = 'draw-stroke';
+      this.activeStrokePoints = [point];
+      this.redrawOverlay();
+      return;
     }
+
+    const selectedHighlight = this.selectedHighlight;
+    if (selectedHighlight && this.isPointInRect(point, this.getResizeHandleBounds(selectedHighlight))) {
+      this.dragMode = 'resize-highlight';
+      this.drawing = true;
+      return;
+    }
+
+    const targetHighlight = this.findHighlightAt(point);
+    if (targetHighlight) {
+      this.clearSelection();
+      this.selectedHighlightId = targetHighlight.id;
+      this.dragMode = 'move-highlight';
+      this.dragAnchor = {
+        x: point.x - targetHighlight.x,
+        y: point.y - targetHighlight.y,
+      };
+      this.redrawOverlay();
+      return;
+    }
+
+    this.clearSelection();
+    this.dragMode = 'create-highlight';
+    this.previewHighlight = {
+      id: crypto.randomUUID(),
+      x: point.x,
+      y: point.y,
+      width: 0,
+      height: 0,
+    };
+    this.redrawOverlay();
   };
 
   private onOverlayMove = (event: MouseEvent | TouchEvent) => {
-    if (!this.drawing || !this.overlayCanvas) return;
+    if (!this.overlayCanvas) return;
+    const point = this.getOverlayPoint(event);
+    this.updateOverlayCursor(point);
+
+    if (!this.drawing) return;
     event.preventDefault();
 
-    const point = this.getOverlayPoint(event);
-    const ctx = this.overlayCanvas.getContext('2d');
-    if (!ctx) return;
-
-    if (this.tool === 'draw') {
-      if (!this.lastPoint) return;
-      ctx.strokeStyle = '#1f6e4b';
-      ctx.lineWidth = 4;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(this.lastPoint.x, this.lastPoint.y);
-      ctx.lineTo(point.x, point.y);
-      ctx.stroke();
-      this.lastPoint = point;
-      this.hasAnnotations = true;
+    if (this.dragMode === 'draw-stroke') {
+      this.activeStrokePoints = [...this.activeStrokePoints, point];
+      this.redrawOverlay();
       return;
     }
 
-    if (this.tool === 'highlight' && this.highlightStart && this.savedCanvasState) {
-      ctx.putImageData(this.savedCanvasState, 0, 0);
-      const x = Math.min(this.highlightStart.x, point.x);
-      const y = Math.min(this.highlightStart.y, point.y);
-      const width = Math.abs(point.x - this.highlightStart.x);
-      const height = Math.abs(point.y - this.highlightStart.y);
-      ctx.fillStyle = 'rgba(235, 255, 116, 0.25)';
-      ctx.fillRect(x, y, width, height);
-      ctx.strokeStyle = '#1f6e4b';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([8, 4]);
-      ctx.strokeRect(x, y, width, height);
-      ctx.setLineDash([]);
-      this.hasAnnotations = true;
+    if (this.dragMode === 'move-stroke' && this.selectedStroke && this.dragAnchor) {
+      const deltaX = point.x - this.dragAnchor.x;
+      const deltaY = point.y - this.dragAnchor.y;
+      this.strokes = this.strokes.map((stroke) =>
+        stroke.id === this.selectedStrokeId
+          ? {
+              ...stroke,
+              points: stroke.points.map((strokePoint) => ({
+                x: Math.max(0, Math.min(window.innerWidth, strokePoint.x + deltaX)),
+                y: Math.max(0, Math.min(window.innerHeight, strokePoint.y + deltaY)),
+              })),
+            }
+          : stroke,
+      );
+      this.dragAnchor = point;
+      this.redrawOverlay();
+      return;
+    }
+
+    if (this.dragMode === 'move-pin' && this.selectedPinId) {
+      this.pins = this.pins.map((pin) =>
+        pin.id === this.selectedPinId
+          ? {
+              ...pin,
+              x: Math.max(0, Math.min(100, (point.x / window.innerWidth) * 100)),
+              y: Math.max(0, Math.min(100, (point.y / window.innerHeight) * 100)),
+            }
+          : pin,
+      );
+      this.redrawOverlay();
+      return;
+    }
+
+    if (this.dragMode === 'create-highlight' && this.previewHighlight) {
+      const anchorX = this.previewHighlight.x;
+      const anchorY = this.previewHighlight.y;
+      this.previewHighlight = {
+        ...this.previewHighlight,
+        x: Math.min(anchorX, point.x),
+        y: Math.min(anchorY, point.y),
+        width: Math.abs(point.x - anchorX),
+        height: Math.abs(point.y - anchorY),
+      };
+      this.redrawOverlay();
+      return;
+    }
+
+    if (this.dragMode === 'move-highlight' && this.selectedHighlight && this.dragAnchor) {
+      const nextX = Math.max(0, Math.min(window.innerWidth - this.selectedHighlight.width, point.x - this.dragAnchor.x));
+      const nextY = Math.max(0, Math.min(window.innerHeight - this.selectedHighlight.height, point.y - this.dragAnchor.y));
+      this.highlights = this.highlights.map((highlight) =>
+        highlight.id === this.selectedHighlightId ? { ...highlight, x: nextX, y: nextY } : highlight,
+      );
+      this.redrawOverlay();
+      return;
+    }
+
+    if (this.dragMode === 'resize-highlight' && this.selectedHighlight) {
+      const nextWidth = Math.max(12, point.x - this.selectedHighlight.x);
+      const nextHeight = Math.max(12, point.y - this.selectedHighlight.y);
+      this.highlights = this.highlights.map((highlight) =>
+        highlight.id === this.selectedHighlightId
+          ? { ...highlight, width: nextWidth, height: nextHeight }
+          : highlight,
+      );
+      this.redrawOverlay();
     }
   };
 
   private onOverlayUp = () => {
     this.drawing = false;
-    this.lastPoint = null;
-    this.highlightStart = null;
-    this.savedCanvasState = null;
+
+    if (this.dragMode === 'draw-stroke' && this.activeStrokePoints.length > 1) {
+      const id = crypto.randomUUID();
+      this.strokes = [...this.strokes, { id, points: [...this.activeStrokePoints] }];
+      this.history.push({ kind: 'stroke', id });
+    }
+
+    if (this.dragMode === 'create-highlight' && this.previewHighlight) {
+      if (this.previewHighlight.width >= 12 && this.previewHighlight.height >= 12) {
+        this.highlights = [...this.highlights, this.previewHighlight];
+        this.selectedHighlightId = this.previewHighlight.id;
+        this.history.push({ kind: 'highlight', id: this.previewHighlight.id });
+      }
+      this.previewHighlight = null;
+    }
+
+    this.dragMode = 'idle';
+    this.dragAnchor = null;
+    this.activeStrokePoints = [];
+    this.syncAnnotationState();
+    this.redrawOverlay();
+    this.updateOverlayCursor();
   };
 
-  private addOverlayPin(event: MouseEvent | TouchEvent) {
-    if (!this.overlayCanvas) return;
-    const point = this.getOverlayPoint(event);
+  private addOverlayPin(point: OverlayPoint) {
+    const id = crypto.randomUUID();
     this.pins = [
       ...this.pins,
       {
+        id,
         x: (point.x / window.innerWidth) * 100,
         y: (point.y / window.innerHeight) * 100,
         note: '',
       },
     ];
-    this.hasAnnotations = true;
-    this.drawOverlayPins();
-  }
-
-  private drawOverlayPins() {
-    if (!this.overlayCanvas) return;
-    const ctx = this.overlayCanvas.getContext('2d');
-    if (!ctx) return;
-
-    this.pins.forEach((pin, index) => {
-      const x = (pin.x / 100) * window.innerWidth;
-      const y = (pin.y / 100) * window.innerHeight;
-      ctx.fillStyle = '#1f6e4b';
-      ctx.beginPath();
-      ctx.arc(x, y, 16, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 12px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(index + 1), x, y);
-    });
+    this.clearSelection();
+    this.selectedPinId = id;
+    this.history.push({ kind: 'pin', id });
+    this.syncAnnotationState();
+    this.redrawOverlay();
+    this.updateOverlayCursor(point);
   }
 
   private clearOverlay() {
-    if (!this.overlayCanvas) return;
-    const ctx = this.overlayCanvas.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, this.overlayCanvas.width, this.overlayCanvas.height);
+    this.highlights = [];
+    this.strokes = [];
     this.pins = [];
-    this.hasAnnotations = false;
+    this.history = [];
+    this.clearSelection();
+    this.previewHighlight = null;
+    this.activeStrokePoints = [];
+    this.dragMode = 'idle';
+    this.syncAnnotationState();
+    this.redrawOverlay();
   }
 
   private async captureScreenshot() {
@@ -677,20 +1243,27 @@ export class FeedbackWidgetElement extends LitElement {
 
     try {
       const host = this;
-      const canvas = await toCanvas(document.body, {
+      const viewportCanvas = await toCanvas(document.documentElement, {
         pixelRatio: 0.6,
+        width: window.innerWidth,
+        height: window.innerHeight,
+        style: {
+          transform: `translate(${-window.scrollX}px, ${-window.scrollY}px)`,
+          transformOrigin: 'top left',
+        },
         filter: (element) => {
           if (!(element instanceof Element)) return true;
           return element !== host && !host.contains(element) && element !== this.overlayCanvas;
         },
       });
+      const viewportContext = viewportCanvas.getContext('2d');
+      if (!viewportContext) throw new Error('Unable to create viewport canvas');
 
       if (overlayImage) {
-        const ctx = canvas.getContext('2d');
-        ctx?.drawImage(overlayImage, 0, 0, canvas.width, canvas.height);
+        viewportContext.drawImage(overlayImage, 0, 0, viewportCanvas.width, viewportCanvas.height);
       }
 
-      this.screenshot = canvas.toDataURL('image/jpeg', 0.82);
+      this.screenshot = viewportCanvas.toDataURL('image/jpeg', 0.82);
     } catch (error) {
       console.error('Screenshot capture failed', error);
       this.error = 'Screenshot capture failed on this page.';
@@ -706,7 +1279,15 @@ export class FeedbackWidgetElement extends LitElement {
   }
 
   private removePin(index: number) {
+    const targetPin = this.pins[index];
+    if (!targetPin) return;
     this.pins = this.pins.filter((_, current) => current !== index);
+    this.history = this.history.filter((entry) => !(entry.kind === 'pin' && entry.id === targetPin.id));
+    if (this.selectedPinId === targetPin.id) {
+      this.selectedPinId = null;
+    }
+    this.syncAnnotationState();
+    this.redrawOverlay();
   }
 
   private async submitFeedback() {
@@ -805,12 +1386,23 @@ export class FeedbackWidgetElement extends LitElement {
       ${this.phase === 'annotate'
         ? html`
             <div class="annotate-bar">
-              <button class="tool ${this.tool === 'highlight' ? 'active' : ''}" @click=${() => (this.tool = 'highlight')}>Highlight</button>
-              <button class="tool ${this.tool === 'draw' ? 'active' : ''}" @click=${() => (this.tool = 'draw')}>Draw</button>
-              <button class="tool ${this.tool === 'pin' ? 'active' : ''}" @click=${() => (this.tool = 'pin')}>Pin</button>
-              <button class="secondary" @click=${this.clearOverlay}>Clear</button>
-              <button class="secondary" @click=${this.closeWidget}>Cancel</button>
-              <button class="primary" @click=${this.finishAnnotating}>Done</button>
+              <button type="button" class="tool ${this.tool === 'highlight' ? 'active' : ''}" @click=${() => this.setTool('highlight')}>
+                <span class="button-content">Highlight <kbd>H</kbd></span>
+              </button>
+              <button type="button" class="tool ${this.tool === 'draw' ? 'active' : ''}" @click=${() => this.setTool('draw')}>
+                <span class="button-content">Draw <kbd>D</kbd></span>
+              </button>
+              <button type="button" class="tool ${this.tool === 'pin' ? 'active' : ''}" @click=${() => this.setTool('pin')}>
+                <span class="button-content">Pin <kbd>P</kbd></span>
+              </button>
+              <button type="button" class="secondary" ?disabled=${!this.canUndo} @click=${this.undoLastAnnotation}>
+                <span class="button-content">Undo <kbd>⌘Z</kbd></span>
+              </button>
+              <button type="button" class="secondary" @click=${this.clearOverlay}>Clear</button>
+              <button type="button" class="secondary" @click=${this.closeWidget}>Cancel</button>
+              <button type="button" class="primary" @click=${this.finishAnnotating}>
+                <span class="button-content">Review <kbd>↵</kbd></span>
+              </button>
             </div>
           `
         : nothing}
@@ -832,7 +1424,7 @@ export class FeedbackWidgetElement extends LitElement {
                     <h2>${this.heading}</h2>
                     <p class="muted">${this.description}</p>
                   </div>
-                  <button class="close" @click=${this.closeWidget} aria-label="Close">x</button>
+                  <button type="button" class="close" @click=${this.closeWidget} aria-label="Close">x</button>
                 </div>
                 ${this.screenshotLoading
                   ? html`<p class="muted" style="margin-top:16px;">Capturing screenshot…</p>`
@@ -845,7 +1437,7 @@ export class FeedbackWidgetElement extends LitElement {
                       <div class="pins">
                         ${this.pins.map(
                           (pin, index) => html`
-                            <div class="pin-note">
+                            <div class="pin-note ${this.selectedPinId === pin.id ? 'selected' : ''}">
                               <span class="pin-badge">${index + 1}</span>
                               <input
                                 type="text"
@@ -854,7 +1446,7 @@ export class FeedbackWidgetElement extends LitElement {
                                 @input=${(event: Event) =>
                                   this.updatePinNote(index, (event.target as HTMLInputElement).value)}
                               />
-                              <button class="secondary" @click=${() => this.removePin(index)}>Remove</button>
+                              <button type="button" class="secondary" @click=${() => this.removePin(index)}>Remove</button>
                             </div>
                           `,
                         )}
@@ -872,7 +1464,7 @@ export class FeedbackWidgetElement extends LitElement {
                     { value: 5, emoji: '😍' },
                   ].map(
                     (item) => html`
-                      <button class=${this.rating === item.value ? 'active' : ''} @click=${() => (this.rating = item.value)}>
+                      <button type="button" class=${this.rating === item.value ? 'active' : ''} @click=${() => (this.rating = item.value)}>
                         ${item.emoji}
                       </button>
                     `,
@@ -883,7 +1475,7 @@ export class FeedbackWidgetElement extends LitElement {
                 <div class="chips">
                   ${this.categoryList.map(
                     (category) => html`
-                      <button class="chip ${this.category === category ? 'active' : ''}" @click=${() => (this.category = category)}>
+                      <button type="button" class="chip ${this.category === category ? 'active' : ''}" @click=${() => (this.category = category)}>
                         ${category}
                       </button>
                     `,
@@ -904,8 +1496,8 @@ export class FeedbackWidgetElement extends LitElement {
               </div>
 
               <div class="footer">
-                <button class="secondary" @click=${this.closeWidget}>Cancel</button>
-                <button class="primary" ?disabled=${this.isSubmitting} @click=${this.submitFeedback}>
+                <button type="button" class="secondary" @click=${this.closeWidget}>Cancel</button>
+                <button type="button" class="primary" ?disabled=${this.isSubmitting} @click=${this.submitFeedback}>
                   ${this.isSubmitting ? 'Sending…' : 'Send to feedback loop'}
                 </button>
               </div>
