@@ -1253,8 +1253,15 @@ export class FeedbackWidgetElement extends LitElement {
         },
         filter: (element) => {
           if (!(element instanceof Element)) return true;
-          return element !== host && !host.contains(element) && element !== this.overlayCanvas;
+          if (element === host || host.contains(element) || element === this.overlayCanvas) return false;
+          // Skip elements that break SVG foreignObject serialization
+          const tag = element.tagName;
+          if (tag === 'VIDEO' || tag === 'IFRAME' || tag === 'CANVAS' || tag === 'OBJECT') return false;
+          return true;
         },
+        imagePlaceholder:
+          'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+        skipFonts: true,
       });
       const viewportContext = viewportCanvas.getContext('2d');
       if (!viewportContext) throw new Error('Unable to create viewport canvas');
