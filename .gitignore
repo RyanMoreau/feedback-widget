@@ -3,3 +3,13 @@ node_modules
 .output
 dist
 *.tsbuildinfo
+
+# env / secrets
+.env
+.env.*
+!.env.example
+
+# this repo uses bun.lock — keep other lockfiles out
+pnpm-lock.yaml
+package-lock.json
+yarn.lock

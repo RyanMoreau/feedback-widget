@@ -1,14 +1,12 @@
 {
-  "name": "@flowcheck-qr/feedback-widget",
+  "name": "@ryanmoreau/feedback-widget",
   "version": "0.1.0",
-  "description": "Embeddable Lit feedback widget with shared Zod schema and optional Nitro demo backend.",
+  "private": true,
+  "description": "Embeddable Lit feedback widget with a shared Zod schema and a simple Bun API. Fork it and make it your own.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/flowcheck-qr/feedback-widget.git"
-  },
-  "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
+    "url": "git+https://github.com/RyanMoreau/feedback-widget.git"
   },
   "type": "module",
   "files": [

@@ -9,44 +9,30 @@ Lightweight Vite + Nitro feedback capture flow for staging and developer environ
 - validates a shared Zod payload on both client and server
 - forwards submissions to `console`, `linear`, or `webhook` integrations
 
-## Scripts
+## Use it — fork and own
+
+This isn't published to npm. Clone or fork it, build, and host the compiled widget however you like.
 
 ```bash
 bun install
-bun run dev
+bun run build      # builds the widget, the demo client, and the server
+```
+
+Drop the built widget onto any page and point it at an endpoint:
+
+```html
+<feedback-widget api-url="/api/feedback"></feedback-widget>
+<script type="module" src="/feedback-widget.js"></script>
+```
+
+Point `api-url` at whatever collects your feedback. This repo ships a simple API as a reference — use it, or wire your own. The shared Zod schema validates the payload on both client and server; copy it into your backend if you want the same guarantees.
+
+## Develop
+
+```bash
+bun run dev         # widget + demo server
 bun run typecheck
-bun run build:package
 ```
-
-## Local dogfooding workflow
-
-If another local app consumes this package via `file:../../../../feedback-widget`, it will use the built package output from `dist`.
-
-That means after changing widget source you should either:
-
-```bash
-bun run build:package
-```
-
-or keep the package build hot with:
-
-```bash
-bun run dev:package
-```
-
-## Packaging
-
-This repo ships as a packageable web component plus shared schema exports.
-
-```ts
-import '@ryanmoreau/feedback-widget';
-import {
-  feedbackSubmissionSchema,
-  type FeedbackSubmission,
-} from '@ryanmoreau/feedback-widget/schema';
-```
-
-Host apps can use the widget and point `api-url` at their own backend. The bundled Nitro server in this repo is only a reference/demo integration path.
 
 ## Linear setup
 
