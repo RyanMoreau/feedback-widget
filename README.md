@@ -7,7 +7,7 @@ Lightweight Vite + Nitro feedback capture flow for staging and developer environ
 - adds a circular feedback launcher to the page
 - supports screenshot capture and annotations
 - validates a shared Zod payload on both client and server
-- forwards submissions to `console`, `linear`, or `webhook` integrations
+- forwards submissions to a webhook — point it wherever your team already looks
 
 ## Use it — fork and own
 
@@ -34,16 +34,9 @@ bun run dev         # widget + demo server
 bun run typecheck
 ```
 
-## Linear setup
+## Where feedback goes
 
-Set these env vars before running the Nitro server:
-
-```bash
-export FEEDBACK_INTEGRATIONS=linear
-export LINEAR_API_KEY=lin_api_key
-export LINEAR_TEAM_ID=team_id
-export LINEAR_LABEL_IDS=label_one,label_two
-```
+Set `FEEDBACK_INTEGRATIONS=webhook` and point `FEEDBACK_WEBHOOK_URL` at your tracker, a Slack channel, wherever — the reference API forwards each submission there. Leave it unset and it just logs to the console in dev. Add your own destination in `server/utils/integrations.ts`.
 
 ## Trigger art
 
