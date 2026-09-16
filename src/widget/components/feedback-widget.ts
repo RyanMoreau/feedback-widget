@@ -6,7 +6,7 @@ import { buildFeedbackPayload } from '../feedback-payload';
 import { captureAnnotatedScreenshot } from '../screenshot';
 import { feedbackWidgetStyles } from '../styles';
 import { renderWidget } from '../templates';
-import type { WidgetPhase, WidgetPosition, WidgetSize } from '../annotation-types';
+import type { WidgetConfig, WidgetPhase, WidgetPosition, WidgetSize } from '../annotation-types';
 
 @customElement('feedback-widget')
 export class FeedbackWidgetElement extends LitElement {
@@ -25,6 +25,31 @@ export class FeedbackWidgetElement extends LitElement {
   @property({ type: String, attribute: 'trigger-image' }) triggerImage = '/trigger-art.svg';
   @property({ type: Boolean, reflect: true }) disabled = false;
   @property({ type: Boolean, attribute: 'screenshot-enabled' }) screenshotEnabled = true;
+  // Advanced/tuning knobs, passed as a JSON `config` attribute
+  // (e.g. config='{"captureFonts": true, "pixelRatio": 2}'). Kept separate from
+  // the core options above so the everyday API stays flat.
+  @property({
+    attribute: 'config',
+    converter: {
+      fromAttribute(value: string | null): WidgetConfig {
+        if (!value) return {};
+        try {
+          const parsed = JSON.parse(value) as unknown;
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            return {};
+          }
+          return parsed as WidgetConfig;
+        } catch {
+          return {};
+        }
+      },
+      toAttribute(value: WidgetConfig | null): string | null {
+        return value ? JSON.stringify(value) : null;
+      },
+    },
+  })
+  config: WidgetConfig = {};
+
   @property({
     attribute: 'metadata',
     converter: {
@@ -175,6 +200,8 @@ export class FeedbackWidgetElement extends LitElement {
         hostElement: this,
         overlayCanvas: this.annotations.getOverlayCanvas(),
         hasAnnotations: this.annotations.hasAnnotations,
+        captureFonts: this.config.captureFonts,
+        pixelRatio: this.config.pixelRatio,
       });
     } catch (error) {
       console.error('Screenshot capture failed', error);

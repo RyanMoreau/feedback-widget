@@ -9,6 +9,15 @@ export interface ScreenshotOptions {
   /** The annotation overlay canvas, if any — excluded and composited on top. */
   overlayCanvas: HTMLCanvasElement | null;
   hasAnnotations: boolean;
+  /**
+   * Embed the page's fonts so the capture matches the real typography. Off by
+   * default — embedding fetches font files, which can be slow or CORS-blocked
+   * on arbitrary sites. Enable it on sites you control (e.g. same-origin or
+   * CORS-open fonts).
+   */
+  captureFonts?: boolean;
+  /** Capture resolution multiplier. Default 1. Higher = crisper but larger. */
+  pixelRatio?: number;
 }
 
 /**
@@ -19,10 +28,14 @@ export async function captureAnnotatedScreenshot({
   hostElement,
   overlayCanvas,
   hasAnnotations,
+  captureFonts = false,
+  pixelRatio = 1,
 }: ScreenshotOptions): Promise<string> {
-  // Wait for web fonts so the capture renders in the page's real typefaces
-  // rather than a system fallback.
-  await document.fonts?.ready;
+  // When embedding fonts, wait for them to load first so the capture renders in
+  // the page's real typefaces rather than a system fallback.
+  if (captureFonts) {
+    await document.fonts?.ready;
+  }
 
   let overlayImage: HTMLImageElement | null = null;
   if (overlayCanvas && hasAnnotations) {
@@ -39,7 +52,7 @@ export async function captureAnnotatedScreenshot({
   }
 
   const viewportCanvas = await toCanvas(document.documentElement, {
-    pixelRatio: 1,
+    pixelRatio,
     width: window.innerWidth,
     height: window.innerHeight,
     style: {

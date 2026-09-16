@@ -5,6 +5,14 @@ export type WidgetPhase = 'idle' | 'annotate' | 'form';
 export type WidgetPosition = 'bottom-right' | 'bottom-left';
 export type WidgetSize = 'sm' | 'md' | 'lg';
 
+/** Advanced/tuning options, passed as a JSON `config` attribute. */
+export interface WidgetConfig {
+  /** Embed the page's fonts in the screenshot for exact typography. Default false. */
+  captureFonts?: boolean;
+  /** Screenshot capture resolution multiplier. Default 1. */
+  pixelRatio?: number;
+}
+
 export type OverlayPoint = { x: number; y: number };
 export type HighlightAnnotation = { id: string; x: number; y: number; width: number; height: number };
 export type StrokeAnnotation = { id: string; points: OverlayPoint[] };
