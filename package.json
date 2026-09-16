@@ -40,7 +40,8 @@
     "build:client": "vite build",
     "build:server": "nitro build",
     "clean": "rm -rf dist",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:embed": "bun build src/index.ts --outfile=dist/feedback-widget.js --format=esm --minify --target=browser"
   },
   "dependencies": {
     "h3": "^2.0.1-rc.20",

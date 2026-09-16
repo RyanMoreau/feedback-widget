@@ -20,6 +20,10 @@ export async function captureAnnotatedScreenshot({
   overlayCanvas,
   hasAnnotations,
 }: ScreenshotOptions): Promise<string> {
+  // Wait for web fonts so the capture renders in the page's real typefaces
+  // rather than a system fallback.
+  await document.fonts?.ready;
+
   let overlayImage: HTMLImageElement | null = null;
   if (overlayCanvas && hasAnnotations) {
     const dataUrl = overlayCanvas.toDataURL('image/png');
@@ -35,7 +39,7 @@ export async function captureAnnotatedScreenshot({
   }
 
   const viewportCanvas = await toCanvas(document.documentElement, {
-    pixelRatio: 0.6,
+    pixelRatio: 1,
     width: window.innerWidth,
     height: window.innerHeight,
     style: {
@@ -53,7 +57,8 @@ export async function captureAnnotatedScreenshot({
       return true;
     },
     imagePlaceholder: TRANSPARENT_PIXEL,
-    skipFonts: true,
+    // Embed the page's fonts so the snapshot matches what the user sees.
+    skipFonts: false,
   });
 
   const viewportContext = viewportCanvas.getContext('2d');
