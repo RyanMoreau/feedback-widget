@@ -22,7 +22,7 @@ export class FeedbackWidgetElement extends LitElement {
   @property({ type: Boolean, reflect: true }) disabled = false;
   @property({ type: Boolean, attribute: 'screenshot-enabled' }) screenshotEnabled = true;
   // Advanced/tuning knobs, passed as a JSON `config` attribute
-  // (e.g. config='{"captureFonts": true, "pixelRatio": 2}'). Kept separate from
+  // (e.g. config='{"captureFonts": true, "pixelRatio": 2}'). Separate from
   // the core options above so the everyday API stays flat.
   @property({
     attribute: 'config',
@@ -132,11 +132,10 @@ export class FeedbackWidgetElement extends LitElement {
     if (changedProperties.has('accentColor') || changedProperties.has('config')) {
       this.applyThemeTokens();
     }
-    // size lives in `config`, but the CSS still targets :host([size=…]), so
-    // reflect it onto the host attribute. Lit includes `config` in the first
-    // update's changedProperties, so this owns both the initial reflection
-    // (before first paint) and later config changes — no connectedCallback
-    // write needed, and no first-frame size flash.
+    // size lives in `config`; the CSS targets :host([size=…]), so reflect it
+    // onto the host attribute. Lit includes `config` in the first update's
+    // changedProperties, so this reflects before the first paint and on every
+    // later config change.
     if (changedProperties.has('config')) {
       this.setAttribute('size', this.config.size ?? 'md');
     }
