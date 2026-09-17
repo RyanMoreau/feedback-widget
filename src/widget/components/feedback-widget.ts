@@ -6,22 +6,18 @@ import { buildFeedbackPayload } from '../feedback-payload';
 import { captureAnnotatedScreenshot } from '../screenshot';
 import { feedbackWidgetStyles } from '../styles';
 import { renderWidget } from '../templates';
-import type { WidgetConfig, WidgetPhase, WidgetPosition, WidgetSize } from '../annotation-types';
+import type { WidgetConfig, WidgetPhase, WidgetPosition } from '../annotation-types';
 
 @customElement('feedback-widget')
 export class FeedbackWidgetElement extends LitElement {
   static styles = feedbackWidgetStyles;
 
   @property({ type: String, attribute: 'api-url' }) apiUrl = '/api/feedback';
-  @property({ type: String }) categories = 'Bug,Feature request,Usability,Performance,Other';
   @property({ type: String }) heading = 'Send feedback';
   @property({ type: String }) description = 'Capture the issue, add context, and send it straight into triage.';
-  @property({ type: String }) version = '';
   @property({ type: String }) project = '';
   @property({ type: String, reflect: true }) position: WidgetPosition = 'bottom-right';
-  @property({ type: String, reflect: true }) size: WidgetSize = 'md';
   @property({ type: String, attribute: 'accent-color' }) accentColor = '';
-  @property({ type: String, attribute: 'launcher-background' }) launcherBackground = '';
   @property({ type: String, attribute: 'trigger-image' }) triggerImage = '/trigger-art.svg';
   @property({ type: Boolean, reflect: true }) disabled = false;
   @property({ type: Boolean, attribute: 'screenshot-enabled' }) screenshotEnabled = true;
@@ -100,7 +96,9 @@ export class FeedbackWidgetElement extends LitElement {
   }
 
   private get categoryList(): string[] {
-    return this.categories.split(',').map((item) => item.trim()).filter(Boolean);
+    const categories =
+      this.config.categories ?? 'Bug,Feature request,Usability,Performance,Other';
+    return categories.split(',').map((item) => item.trim()).filter(Boolean);
   }
 
   private get accentColorValue(): string {
@@ -109,6 +107,9 @@ export class FeedbackWidgetElement extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    // size lives in `config` now, but the CSS still targets :host([size=…]),
+    // so reflect it onto the host attribute.
+    this.setAttribute('size', this.config.size ?? 'md');
     this.applyThemeTokens();
   }
 
@@ -119,8 +120,11 @@ export class FeedbackWidgetElement extends LitElement {
 
   updated(changedProperties: Map<string, unknown>) {
     super.updated(changedProperties);
-    if (changedProperties.has('accentColor') || changedProperties.has('launcherBackground')) {
+    if (changedProperties.has('accentColor') || changedProperties.has('config')) {
       this.applyThemeTokens();
+    }
+    if (changedProperties.has('config')) {
+      this.setAttribute('size', this.config.size ?? 'md');
     }
   }
 
@@ -142,12 +146,13 @@ export class FeedbackWidgetElement extends LitElement {
       this.style.setProperty('--feedback-accent-soft', `${this.accentColor}1A`);
     }
 
-    if (!this.launcherBackground) {
+    const launcherBackground = this.config.launcherBackground;
+    if (!launcherBackground) {
       this.style.removeProperty('--feedback-launcher-bg');
       return;
     }
 
-    this.style.setProperty('--feedback-launcher-bg', this.launcherBackground);
+    this.style.setProperty('--feedback-launcher-bg', launcherBackground);
   }
 
   private startAnnotating = () => {
@@ -225,7 +230,7 @@ export class FeedbackWidgetElement extends LitElement {
       message: this.message,
       rating: this.rating,
       category: this.category,
-      version: this.version,
+      version: this.config.version ?? '',
       project: this.project,
       screenshot: this.screenshot,
       pins: this.annotations.pins,

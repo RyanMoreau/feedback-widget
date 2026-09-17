@@ -7,6 +7,14 @@ export type WidgetSize = 'sm' | 'md' | 'lg';
 
 /** Advanced/tuning options, passed as a JSON `config` attribute. */
 export interface WidgetConfig {
+  /** Launcher size. Default 'md'. */
+  size?: WidgetSize;
+  /** Comma-separated feedback categories. */
+  categories?: string;
+  /** Custom launcher background (CSS value). Falls back to the themed default. */
+  launcherBackground?: string;
+  /** Version tag attached to submissions. */
+  version?: string;
   /** Embed the page's fonts in the screenshot for exact typography. Default false. */
   captureFonts?: boolean;
   /** Screenshot capture resolution multiplier. Default 1. */
