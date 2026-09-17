@@ -55,21 +55,36 @@ Example:
 
 ## Component API
 
-Attributes and properties:
+Core attributes:
 
 - `api-url`
-- `categories`
 - `heading`
 - `description`
-- `version`
 - `project`
-- `size="sm|md|lg"`
 - `position="bottom-right|bottom-left"`
 - `accent-color`
 - `trigger-image`
 - `disabled`
 - `screenshot-enabled`
 - `metadata='{"environment":"staging"}'`
+
+Advanced tuning is grouped under a single JSON `config` attribute so the
+everyday API stays flat:
+
+```html
+<feedback-widget
+  config='{"size":"lg","categories":"Bug,Idea","version":"1.2.0","captureFonts":true,"pixelRatio":2}'
+></feedback-widget>
+```
+
+`config` keys:
+
+- `size` — `"sm" | "md" | "lg"` (default `"md"`)
+- `categories` — comma-separated list (default `Bug,Feature request,Usability,Performance,Other`)
+- `launcherBackground` — CSS value for the launcher background
+- `version` — tag attached to submissions
+- `captureFonts` — embed the page's fonts in the screenshot for exact typography (default `false`; fetches font files, so enable only on sites you control)
+- `pixelRatio` — screenshot resolution multiplier (default `1`)
 
 Methods:
 

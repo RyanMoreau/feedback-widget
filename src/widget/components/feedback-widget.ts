@@ -34,7 +34,24 @@ export class FeedbackWidgetElement extends LitElement {
           if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
             return {};
           }
-          return parsed as WidgetConfig;
+          // Whitelist known keys and validate types, so bad input (e.g. a
+          // string pixelRatio or an unknown size) is dropped rather than
+          // handed downstream to CSS or html-to-image.
+          const raw = parsed as Record<string, unknown>;
+          const config: WidgetConfig = {};
+          if (raw.size === 'sm' || raw.size === 'md' || raw.size === 'lg') {
+            config.size = raw.size;
+          }
+          if (typeof raw.categories === 'string') config.categories = raw.categories;
+          if (typeof raw.launcherBackground === 'string') {
+            config.launcherBackground = raw.launcherBackground;
+          }
+          if (typeof raw.version === 'string') config.version = raw.version;
+          if (typeof raw.captureFonts === 'boolean') config.captureFonts = raw.captureFonts;
+          if (typeof raw.pixelRatio === 'number' && Number.isFinite(raw.pixelRatio) && raw.pixelRatio > 0) {
+            config.pixelRatio = raw.pixelRatio;
+          }
+          return config;
         } catch {
           return {};
         }
@@ -105,14 +122,6 @@ export class FeedbackWidgetElement extends LitElement {
     return this.accentColor || '#295f49';
   }
 
-  connectedCallback() {
-    super.connectedCallback();
-    // size lives in `config` now, but the CSS still targets :host([size=…]),
-    // so reflect it onto the host attribute.
-    this.setAttribute('size', this.config.size ?? 'md');
-    this.applyThemeTokens();
-  }
-
   disconnectedCallback() {
     this.annotations.stop();
     super.disconnectedCallback();
@@ -123,6 +132,11 @@ export class FeedbackWidgetElement extends LitElement {
     if (changedProperties.has('accentColor') || changedProperties.has('config')) {
       this.applyThemeTokens();
     }
+    // size lives in `config`, but the CSS still targets :host([size=…]), so
+    // reflect it onto the host attribute. Lit includes `config` in the first
+    // update's changedProperties, so this owns both the initial reflection
+    // (before first paint) and later config changes — no connectedCallback
+    // write needed, and no first-frame size flash.
     if (changedProperties.has('config')) {
       this.setAttribute('size', this.config.size ?? 'md');
     }

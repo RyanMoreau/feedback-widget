@@ -70,8 +70,9 @@ export async function captureAnnotatedScreenshot({
       return true;
     },
     imagePlaceholder: TRANSPARENT_PIXEL,
-    // Embed the page's fonts so the snapshot matches what the user sees.
-    skipFonts: false,
+    // Only embed the page's fonts when explicitly enabled — embedding fetches
+    // font files, which can be slow or CORS-blocked on arbitrary sites.
+    skipFonts: !captureFonts,
   });
 
   const viewportContext = viewportCanvas.getContext('2d');
