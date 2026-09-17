@@ -38,6 +38,16 @@ bun run typecheck
 
 Set `FEEDBACK_INTEGRATIONS=webhook` and point `FEEDBACK_WEBHOOK_URL` at your tracker, a Slack channel, wherever — the reference API forwards each submission there. Leave it unset and it just logs to the console in dev. Add your own destination in `server/utils/integrations.ts`.
 
+## Deploying the reference server
+
+The server in `server/` is a **reference implementation** — it validates the payload and forwards it, nothing more. Before you put it on the public internet, know what it does and doesn't do:
+
+- **It reflects arbitrary public input to your webhook.** The endpoint is unauthenticated by design (anyone embedding the widget can POST), and it forwards each submission to `FEEDBACK_WEBHOOK_URL`. Point that at a destination you trust — never at an internal/metadata address (`169.254.169.254`, `localhost`, private ranges), or you've built an SSRF relay.
+- **No rate limiting.** Add a throttle (e.g. per-IP token bucket) in front of it, or behind a gateway/CDN that does.
+- **No CORS headers.** It works same-origin out of the box. To accept the widget from other origins, add an explicit **origin allowlist** — do not blanket `Access-Control-Allow-Origin: *`, which turns it into an open relay to your webhook.
+- **Idempotency is in-memory and single-instance.** The dedupe `Map` doesn't survive a restart or span multiple instances; use a shared store (Redis, etc.) if you run more than one.
+- The screenshot payload is capped at 12MB and every field is Zod-validated, but you should still deploy behind a body-size limit at your proxy.
+
 ## Trigger art
 
 The launcher image is currently read from `/trigger-art.svg`.

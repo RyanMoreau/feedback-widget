@@ -22,7 +22,12 @@ export const feedbackSubmissionSchema = z.object({
   category: z.string().trim().min(1).max(80).nullable().optional(),
   version: z.string().trim().max(120).optional(),
   project: z.string().trim().max(120).optional(),
-  screenshot: z.string().startsWith('data:image/').nullable().optional(),
+  screenshot: z
+    .string()
+    .startsWith('data:image/')
+    .max(12_000_000, 'screenshot exceeds the 12MB limit')
+    .nullable()
+    .optional(),
   pins: z.array(feedbackPinSchema).max(12).default([]),
   metadata: z.record(z.string(), z.string()).optional(),
   context: feedbackContextSchema,

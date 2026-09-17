@@ -49,11 +49,13 @@ export default defineEventHandler(async (event) => {
 
     return successPayload;
   } catch (error) {
+    // Log the detail server-side; return a generic message so internal
+    // details (webhook URL, DNS/connection errors) never reach the client.
     console.error('[feedback-widget] submission failed', error);
     setResponseStatus(event, 500);
     return feedbackErrorSchema.parse({
       success: false,
-      error: error instanceof Error ? error.message : 'Feedback delivery failed.',
+      error: 'Feedback delivery failed.',
     });
   }
 });

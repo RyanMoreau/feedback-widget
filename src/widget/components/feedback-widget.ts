@@ -98,6 +98,9 @@ export class FeedbackWidgetElement extends LitElement {
   @state() private error = '';
 
   private idempotencyKey: string | null = null;
+  // Browser handle from window.setTimeout (a number); node's Timeout type is in
+  // scope via the server, so pin it explicitly.
+  private successTimer: number | null = null;
   private readonly annotations: AnnotationController;
 
   constructor() {
@@ -123,6 +126,7 @@ export class FeedbackWidgetElement extends LitElement {
   }
 
   disconnectedCallback() {
+    this.clearSuccessTimer();
     this.annotations.stop();
     super.disconnectedCallback();
   }
@@ -191,6 +195,7 @@ export class FeedbackWidgetElement extends LitElement {
   };
 
   private reset() {
+    this.clearSuccessTimer();
     this.rating = null;
     this.category = null;
     this.message = '';
@@ -201,6 +206,13 @@ export class FeedbackWidgetElement extends LitElement {
     this.error = '';
     this.idempotencyKey = null;
     this.annotations.reset();
+  }
+
+  private clearSuccessTimer() {
+    if (this.successTimer !== null) {
+      clearTimeout(this.successTimer);
+      this.successTimer = null;
+    }
   }
 
   private async runScreenshot() {
@@ -277,7 +289,7 @@ export class FeedbackWidgetElement extends LitElement {
         new CustomEvent('feedback-submitted', { detail: body, bubbles: true, composed: true }),
       );
 
-      window.setTimeout(() => this.closeWidget(), 1800);
+      this.successTimer = window.setTimeout(() => this.closeWidget(), 1800);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Feedback submission failed.';
       this.error = message;
