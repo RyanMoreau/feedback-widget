@@ -35,14 +35,14 @@ Success criteria:
 - one dev command runs the whole project
 - frontend and backend import the same schema
 
-## Phase 2: Port the Internal Web Component
+## Phase 2: Build the Web Component
 
 Goal:
-Bring over the FlowCheck feedback widget behavior with neutral branding.
+Build an embeddable feedback widget with neutral, configurable branding.
 
 Deliverables:
 
-- custom element ported from internal source
+- standalone custom element
 - annotation flow
 - screenshot capture
 - typed submission helper
@@ -50,9 +50,9 @@ Deliverables:
 
 Tasks:
 
-1. Copy the Lit widget implementation.
-2. Rename `fc-feedback` to a neutral element name.
-3. Remove FlowCheck-specific visual branding.
+1. Implement the Lit widget.
+2. Use the neutral `feedback-widget` element name.
+3. Keep visual branding configurable.
 4. Point submissions at local Nitro route.
 5. Add proper error event emission.
 

@@ -1,6 +1,6 @@
 import { defineEventHandler, getHeader, readBody, setResponseStatus } from 'h3';
 import { feedbackSubmissionSchema, feedbackErrorSchema, feedbackResponseSchema } from '../../src/lib/feedback/schema';
-import { beginIdempotentRequest, completeIdempotentRequest, getIdempotencyEntry } from '../utils/idempotency';
+import { beginIdempotentRequest, completeIdempotentRequest, getIdempotencyEntry, failIdempotentRequest } from '../utils/idempotency';
 import { dispatchFeedback } from '../utils/integrations';
 import { getFeedbackConfig } from '../utils/config';
 
@@ -49,6 +49,7 @@ export default defineEventHandler(async (event) => {
 
     return successPayload;
   } catch (error) {
+    if (idempotencyKey) failIdempotentRequest(idempotencyKey);
     // Log the detail server-side; return a generic message so internal
     // details (webhook URL, DNS/connection errors) never reach the client.
     console.error('[feedback-widget] submission failed', error);
