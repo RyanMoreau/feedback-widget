@@ -1,14 +1,14 @@
 import { LitElement } from 'lit';
-import { customElement, property, state } from 'lit/decorators.js';
+import { property, state } from 'lit/decorators.js';
 import { feedbackSubmissionSchema } from '../../lib/feedback/schema';
 import { AnnotationController } from '../annotation-controller';
 import { buildFeedbackPayload } from '../feedback-payload';
 import { captureAnnotatedScreenshot } from '../screenshot';
 import { feedbackWidgetStyles } from '../styles';
 import { renderWidget } from '../templates';
+import { defaultTriggerArt } from '../trigger-art';
 import type { WidgetConfig, WidgetPhase, WidgetPosition } from '../annotation-types';
 
-@customElement('feedback-widget')
 export class FeedbackWidgetElement extends LitElement {
   static styles = feedbackWidgetStyles;
 
@@ -18,7 +18,7 @@ export class FeedbackWidgetElement extends LitElement {
   @property({ type: String }) project = '';
   @property({ type: String, reflect: true }) position: WidgetPosition = 'bottom-right';
   @property({ type: String, attribute: 'accent-color' }) accentColor = '';
-  @property({ type: String, attribute: 'trigger-image' }) triggerImage = '/trigger-art.svg';
+  @property({ type: String, attribute: 'trigger-image' }) triggerImage = defaultTriggerArt;
   @property({ type: Boolean, reflect: true }) disabled = false;
   @property({ type: Boolean, attribute: 'screenshot-enabled' }) screenshotEnabled = true;
   // Advanced/tuning knobs, passed as a JSON `config` attribute
@@ -345,4 +345,9 @@ export class FeedbackWidgetElement extends LitElement {
       onSubmit: this.submitFeedback,
     });
   }
+}
+
+// Guarded so loading the script twice (e.g. CDN + a local copy) doesn't throw.
+if (!customElements.get('feedback-widget')) {
+  customElements.define('feedback-widget', FeedbackWidgetElement);
 }

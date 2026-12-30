@@ -1,40 +1,49 @@
 # feedback-widget
 
-Lightweight Vite + Nitro feedback capture flow for staging and developer environments.
+Embeddable feedback widget for staging and developer environments. One script tag, posts to your endpoint.
 
 ## What it does
 
 - adds a circular feedback launcher to the page
 - supports screenshot capture and annotations
 - validates a shared Zod payload on both client and server
-- forwards submissions to a webhook — point it wherever your team already looks
+- posts submissions to your endpoint; a reference server that forwards to a webhook is included
 
-## Use it — fork and own
+## Use it
 
-This isn't published to npm. Clone or fork it, build, and host the compiled widget however you like.
-
-```bash
-bun install
-bun run build       # package, playground, reference API, and standalone widget
-bun run build:embed # standalone widget only: dist/feedback-widget.js
-```
-
-The full build keeps the library in `dist/`, the demo in `dist/playground/`,
-and the reference API in `.output/server/`.
-
-Drop the built widget onto any page and point it at an endpoint:
+Drop one script tag on any page and point `api-url` at your endpoint. No install, no build step:
 
 ```html
-<feedback-widget api-url="/api/feedback"></feedback-widget>
-<script type="module" src="/feedback-widget.js"></script>
+<feedback-widget api-url="https://your-site.com/api/feedback"></feedback-widget>
+<script
+  type="module"
+  src="https://cdn.jsdelivr.net/gh/RyanMoreau/feedback-widget@v0.1.0/dist/feedback-widget.js"
+  integrity="sha384-..."
+  crossorigin="anonymous"
+></script>
 ```
 
-Point `api-url` at whatever collects your feedback. This repo ships a simple API as a reference — use it, or wire your own. The shared Zod schema validates the payload on both client and server; copy it into your backend if you want the same guarantees.
+Each [GitHub release](https://github.com/RyanMoreau/feedback-widget/releases) has the exact snippet with its `integrity` hash filled in. Releases are cut automatically on merge to `main` from conventional commits (`feat` minor, `fix`/`perf`/`refactor` patch, `!` major).
+
+- **Pin an exact version.** Don't use `@latest` or a range: a new release should never reach your site without you choosing it.
+- **Keep `integrity`.** The browser refuses the file if it doesn't match the hash, so a modified copy of a version you pinned won't run, even if the CDN or repo is compromised later.
+- **Or self-host it.** Download `feedback-widget.js` from a release and serve it yourself.
+
+Bundlers can install it from GitHub instead: `npm i github:RyanMoreau/feedback-widget#v0.1.0`, then `import '@ryanmoreau/feedback-widget'`.
+
+### You bring the endpoint
+
+The widget POSTs JSON to `api-url` and that's it. It holds no secrets, so **don't point it straight at a Slack/Linear/webhook URL**: anything in client-side JS is public. Point it at something you control that forwards submissions on: a serverless function, your own API, or the reference server in `server/`.
+
+- If the endpoint is on another origin, it must answer CORS for your site's origin (allowlist it, don't use `*`).
+- The payload is defined by the Zod schema in `src/lib/feedback/schema.ts` (also exported as `@ryanmoreau/feedback-widget/schema` when installed). Use it, or treat it as the spec for a receiver in any language.
 
 ## Develop
 
 ```bash
 bun run dev         # widget + demo server
+bun run build       # package + standalone widget (dist/), playground (dist/playground/), API (.output/server/)
+bun run build:embed # standalone widget only: dist/feedback-widget.js
 bun run typecheck
 ```
 
@@ -67,7 +76,7 @@ The server in `server/` is a **reference implementation** — it validates the p
 
 ## Trigger art
 
-The launcher image is currently read from `/trigger-art.svg`.
+The launcher uses built-in art by default (inlined in the bundle).
 
 If you want to replace it with your own circular art:
 

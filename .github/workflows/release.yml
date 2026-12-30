@@ -1,0 +1,114 @@
+name: Release
+
+# Every push to main that contains a releasable conventional commit ships a new
+# version, no manual steps:
+#   feat            -> minor
+#   fix/perf/refactor -> patch
+#   type! or BREAKING CHANGE -> major
+# docs/chore/ci/test-only pushes don't release. The first release uses the
+# version in package.json.
+#
+# The build is committed onto a detached release commit (main stays free of
+# build output) and tagged vX.Y.Z. jsDelivr serves it straight from GitHub:
+#   https://cdn.jsdelivr.net/gh/RyanMoreau/feedback-widget@vX.Y.Z/dist/feedback-widget.js
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Work out next version
+        id: version
+        run: |
+          last=$(git tag -l 'v*' --sort=-v:refname | head -n1)
+          if [ -z "$last" ]; then
+            next=$(node -p "require('./package.json').version")
+            echo "No previous release; first release is v$next"
+          else
+            range="$last..HEAD"
+            subjects=$(git log --format=%s "$range")
+            bodies=$(git log --format=%b "$range")
+            bump=""
+            if echo "$subjects" | grep -qE '^[a-z]+(\([^)]*\))?!:' || echo "$bodies" | grep -q 'BREAKING CHANGE'; then
+              bump=major
+            elif echo "$subjects" | grep -qE '^feat(\([^)]*\))?:'; then
+              bump=minor
+            elif echo "$subjects" | grep -qE '^(fix|perf|refactor)(\([^)]*\))?:'; then
+              bump=patch
+            fi
+            if [ -z "$bump" ]; then
+              echo "Nothing releasable since $last"
+              exit 0
+            fi
+            IFS=. read -r major minor patch <<< "${last#v}"
+            case $bump in
+              major) next="$((major + 1)).0.0" ;;
+              minor) next="$major.$((minor + 1)).0" ;;
+              patch) next="$major.$minor.$((patch + 1))" ;;
+            esac
+            echo "$bump bump: $last -> v$next"
+          fi
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Bun
+        if: steps.version.outputs.next
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+
+      - name: Install
+        if: steps.version.outputs.next
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck and build
+        if: steps.version.outputs.next
+        run: |
+          bun run typecheck
+          bun run build:package
+
+      - name: Commit build and tag
+        if: steps.version.outputs.next
+        env:
+          VERSION: ${{ steps.version.outputs.next }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --detach
+          npm pkg set version="$VERSION"
+          git add -f dist package.json
+          git commit -m "release: v$VERSION"
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
+
+      - name: Create GitHub release with SRI snippet
+        if: steps.version.outputs.next
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.next }}
+        run: |
+          sri="sha384-$(openssl dgst -sha384 -binary dist/feedback-widget.js | openssl base64 -A)"
+          url="https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@v${VERSION}/dist/feedback-widget.js"
+          cat > notes.md <<EOF
+          \`\`\`html
+          <feedback-widget api-url="https://your-site.com/api/feedback"></feedback-widget>
+          <script type="module" src="${url}" integrity="${sri}" crossorigin="anonymous"></script>
+          \`\`\`
+          EOF
+          gh release create "v$VERSION" dist/feedback-widget.js \
+            --title "v$VERSION" --notes-file notes.md --generate-notes
