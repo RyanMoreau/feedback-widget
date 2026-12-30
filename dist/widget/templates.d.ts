@@ -1,0 +1,35 @@
+import { type TemplateResult } from 'lit';
+import type { AnnotationTool, PinAnnotation, WidgetPhase } from './annotation-types';
+export interface WidgetTemplateProps {
+    phase: WidgetPhase;
+    disabled: boolean;
+    triggerImage: string;
+    heading: string;
+    description: string;
+    tool: AnnotationTool;
+    canUndo: boolean;
+    success: boolean;
+    screenshotLoading: boolean;
+    screenshot: string | null;
+    pins: PinAnnotation[];
+    selectedPinId: string | null;
+    rating: number | null;
+    category: string | null;
+    categoryList: string[];
+    message: string;
+    error: string;
+    isSubmitting: boolean;
+    onStartAnnotating: () => void;
+    onSetTool: (tool: AnnotationTool) => void;
+    onUndo: () => void;
+    onClear: () => void;
+    onClose: () => void;
+    onReview: () => void;
+    onUpdatePinNote: (index: number, note: string) => void;
+    onRemovePin: (index: number) => void;
+    onSelectRating: (value: number) => void;
+    onSelectCategory: (category: string) => void;
+    onMessageInput: (value: string) => void;
+    onSubmit: () => void;
+}
+export declare function renderWidget(props: WidgetTemplateProps): TemplateResult;
