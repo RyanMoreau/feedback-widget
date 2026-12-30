@@ -1,17 +1,18 @@
 {
   "lockfileVersion": 1,
+  "configVersion": 0,
   "workspaces": {
     "": {
       "dependencies": {
-        "h3": "^2.0.1-rc.20",
         "html-to-image": "^1.11.13",
         "lit": "^3.3.2",
-        "nitropack": "^2.13.3",
         "zod": "^4.3.6",
       },
       "devDependencies": {
         "@types/bun": "^1.3.11",
         "concurrently": "^9.2.1",
+        "h3": "^2.0.1-rc.20",
+        "nitropack": "^2.13.3",
         "typescript": "^6.0.2",
         "vite": "^8.0.5",
       },

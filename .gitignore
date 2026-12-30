@@ -2,6 +2,7 @@ node_modules
 .nitro
 .output
 dist
+dist-demo
 *.tsbuildinfo
 
 # env / secrets
