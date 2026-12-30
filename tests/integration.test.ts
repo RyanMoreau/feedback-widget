@@ -164,3 +164,28 @@ for (const [name, browserType] of Object.entries(process.env.TEST_WEBKIT === '1'
     }, 45000);
   }
 }
+
+test('requireRating keeps Send disabled until a rating is picked', async () => {
+  const browser = await chromium.launch({ headless: true,
+    ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}) });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 844 } });
+    await page.goto(`http://127.0.0.1:${app.port}`);
+    await page.waitForFunction(() => customElements.get('feedback-widget'));
+    await page.evaluate(() => document.querySelector('feedback-widget')!.setAttribute('config', '{"requireRating":true}'));
+    const widget = page.locator('feedback-widget');
+    await widget.getByRole('button', { name: 'Send feedback', exact: true }).click();
+    await widget.getByRole('button', { name: /^Review/ }).click();
+    await widget.locator('textarea').fill('Rating required');
+    const send = widget.getByRole('button', { name: 'Send to feedback loop', exact: true });
+    expect(await send.isDisabled()).toBe(true);
+    await widget.getByText('Pick how it felt to send your feedback.').waitFor();
+    await widget.getByRole('button', { name: '😐', exact: true }).click();
+    expect(await send.isDisabled()).toBe(false);
+    expect(await widget.getByText('Pick how it felt to send your feedback.').count()).toBe(0);
+    await send.click();
+    await widget.getByRole('heading', { name: 'Feedback sent', exact: true }).waitFor();
+    expect(deliveries.length).toBe(1);
+    expect(deliveries[0].payload.rating).toBe(3);
+  } finally { await browser.close(); }
+}, 45000);

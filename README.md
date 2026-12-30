@@ -121,6 +121,7 @@ everyday API stays flat:
 - `version` — tag attached to submissions
 - `captureFonts` — embed the page's fonts in the screenshot for exact typography (default `false`; fetches font files, so enable only on sites you control)
 - `pixelRatio` — screenshot resolution multiplier (default `1`)
+- `requireRating` — keep Send disabled until a rating is picked, with a hint under the ratings (default `false`)
 
 Methods:
 

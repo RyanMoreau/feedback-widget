@@ -380,6 +380,17 @@ export const feedbackWidgetStyles = css`
     font-weight: 700;
   }
 
+  .rating-hint {
+    margin-top: 6px;
+    color: #6b6b6b;
+    font-size: 13px;
+  }
+
+  .primary[disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
   .error {
     margin-top: 14px;
     padding: 12px 14px;

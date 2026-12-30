@@ -20,6 +20,7 @@ export interface WidgetTemplateProps {
   message: string;
   error: string;
   isSubmitting: boolean;
+  requireRating: boolean;
   onStartAnnotating: () => void;
   onSetTool: (tool: AnnotationTool) => void;
   onUndo: () => void;
@@ -141,6 +142,9 @@ export function renderWidget(props: WidgetTemplateProps): TemplateResult {
                   `,
                 )}
               </div>
+              ${props.requireRating && props.rating == null
+                ? html`<div class="rating-hint">Pick how it felt to send your feedback.</div>`
+                : nothing}
 
               <label>What’s this about?</label>
               <div class="chips">
@@ -166,7 +170,8 @@ export function renderWidget(props: WidgetTemplateProps): TemplateResult {
 
             <div class="footer">
               <button type="button" class="secondary" @click=${props.onClose}>Cancel</button>
-              <button type="button" class="primary" ?disabled=${props.isSubmitting} @click=${props.onSubmit}>
+              <button type="button" class="primary" ?disabled=${props.isSubmitting || (props.requireRating && props.rating == null)}
+                @click=${props.onSubmit}>
                 ${props.isSubmitting ? 'Sending…' : 'Send to feedback loop'}
               </button>
             </div>

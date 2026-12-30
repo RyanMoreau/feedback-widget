@@ -19,6 +19,8 @@ export interface WidgetConfig {
   captureFonts?: boolean;
   /** Screenshot capture resolution multiplier. Default 1. */
   pixelRatio?: number;
+  /** Keep Send disabled until a rating is picked. Default false. */
+  requireRating?: boolean;
 }
 
 export type OverlayPoint = { x: number; y: number };

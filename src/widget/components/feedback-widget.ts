@@ -48,6 +48,7 @@ export class FeedbackWidgetElement extends LitElement {
           }
           if (typeof raw.version === 'string') config.version = raw.version;
           if (typeof raw.captureFonts === 'boolean') config.captureFonts = raw.captureFonts;
+          if (typeof raw.requireRating === 'boolean') config.requireRating = raw.requireRating;
           if (typeof raw.pixelRatio === 'number' && Number.isFinite(raw.pixelRatio) && raw.pixelRatio > 0) {
             config.pixelRatio = raw.pixelRatio;
           }
@@ -244,6 +245,10 @@ export class FeedbackWidgetElement extends LitElement {
   }
 
   private submitFeedback = async () => {
+    if (this.config.requireRating && this.rating == null) {
+      this.error = 'Pick how it felt before sending.';
+      return;
+    }
     this.error = '';
     this.isSubmitting = true;
 
@@ -325,6 +330,7 @@ export class FeedbackWidgetElement extends LitElement {
       message: this.message,
       error: this.error,
       isSubmitting: this.isSubmitting,
+      requireRating: this.config.requireRating ?? false,
       onStartAnnotating: this.startAnnotating,
       onSetTool: (tool) => this.annotations.setTool(tool),
       onUndo: this.annotations.undo,
