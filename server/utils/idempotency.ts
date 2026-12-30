@@ -36,3 +36,8 @@ export function completeIdempotentRequest(key: string, payload: unknown, ttlMs =
     expiresAt: Date.now() + ttlMs,
   });
 }
+
+/** Failed deliveries are retryable; don't reserve their keys for the TTL. */
+export function failIdempotentRequest(key: string) {
+  store.delete(key);
+}

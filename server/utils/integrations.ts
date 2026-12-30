@@ -8,7 +8,7 @@ async function sendConsole(payload: FeedbackSubmission) {
 }
 
 async function sendWebhook(payload: FeedbackSubmission, webhookUrl: string) {
-  await fetch(webhookUrl, {
+  const response = await fetch(webhookUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -17,6 +17,10 @@ async function sendWebhook(payload: FeedbackSubmission, webhookUrl: string) {
       normalized: normalizeFeedbackSubmission(payload),
     }),
   });
+  await response.body?.cancel();
+  if (!response.ok) {
+    throw new Error(`Feedback webhook returned HTTP ${response.status}`);
+  }
 }
 
 export async function dispatchFeedback(payload: FeedbackSubmission, config: FeedbackConfig) {

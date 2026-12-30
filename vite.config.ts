@@ -23,10 +23,8 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    // Demo playground build; kept out of dist/ so it never clobbers the package.
-    build: {
-      outDir: 'dist-demo',
-    },
+    // Keep the playground separate so it cannot erase the package build.
+    build: { outDir: 'dist/playground' },
     server: {
       host: '127.0.0.1',
       port: 5173,

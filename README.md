@@ -42,9 +42,23 @@ The widget POSTs JSON to `api-url` and that's it. It holds no secrets, so **don'
 
 ```bash
 bun run dev         # widget + demo server
-bun run build       # package (dist/), demo (dist-demo/), server (.output/)
+bun run build       # package + standalone widget (dist/), playground (dist/playground/), API (.output/server/)
+bun run build:embed # standalone widget only: dist/feedback-widget.js
 bun run typecheck
 ```
+
+## Verify the widget and API together
+
+```bash
+bunx playwright install chromium
+bun run test
+```
+
+This builds the production API and standalone widget, then exercises real HTTP
+submissions, screenshot/pin capture, validation, delivery failures, and idempotent
+retries. A local webhook receiver captures synthetic test data; nothing is sent
+to third-party services. To also test the Safari engine, install WebKit and run
+`TEST_WEBKIT=1 bun run test`. `PLAYWRIGHT_CHANNEL=chrome` uses installed Chrome.
 
 ## Where feedback goes
 
@@ -54,9 +68,9 @@ Set `FEEDBACK_INTEGRATIONS=webhook` and point `FEEDBACK_WEBHOOK_URL` at your tra
 
 The server in `server/` is a **reference implementation** — it validates the payload and forwards it, nothing more. Before you put it on the public internet, know what it does and doesn't do:
 
-- **It reflects arbitrary public input to your webhook.** The endpoint is unauthenticated by design (anyone embedding the widget can POST), and it forwards each submission to `FEEDBACK_WEBHOOK_URL`. Point that at a destination you trust — never at an internal/metadata address (`169.254.169.254`, `localhost`, private ranges), or you've built an SSRF relay.
+- **The endpoint accepts unauthenticated submissions.** It forwards validated input to the server-configured `FEEDBACK_WEBHOOK_URL`. Keep that destination under operator control; never let a submitted payload choose the destination. Add authentication or other abuse controls if your deployment requires them.
 - **No rate limiting.** Add a throttle (e.g. per-IP token bucket) in front of it, or behind a gateway/CDN that does.
-- **No CORS headers.** It works same-origin out of the box. To accept the widget from other origins, add an explicit **origin allowlist** — do not blanket `Access-Control-Allow-Origin: *`, which turns it into an open relay to your webhook.
+- **No CORS headers.** It works same-origin out of the box. To accept the widget from other origins, add an explicit **origin allowlist**. CORS controls browser access; it does not authenticate callers or prevent direct HTTP submissions.
 - **Idempotency is in-memory and single-instance.** The dedupe `Map` doesn't survive a restart or span multiple instances; use a shared store (Redis, etc.) if you run more than one.
 - The screenshot payload is capped at 12MB and every field is Zod-validated, but you should still deploy behind a body-size limit at your proxy.
 

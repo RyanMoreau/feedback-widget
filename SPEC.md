@@ -26,23 +26,18 @@ Why this is the better fit:
 - Vite is a natural fit for the widget build and local demo flow
 - this avoids over-engineering for a tool that mainly lives in staging/dev
 
-## Source of Truth Reviewed
+## Interaction model
 
-The internal reference implementation lives in:
+The widget provides:
 
-- `/Users/ryanmoreau/Work/FlowCheck/core/packages/feedback-widget`
-- `/Users/ryanmoreau/Work/FlowCheck/core/packages/backboard/src/routes/webhooks/post.feedback.ts`
-
-The current internal widget already provides the right interaction model:
-
-- Lit web component
-- annotation tools: highlight, draw, pin
+- a Lit web component
+- annotation tools: highlight, draw, and pin
 - screenshot capture via `html-to-image`
-- POST to a configurable endpoint
-- `Idempotency-Key` header support
-- rich browser context payload
+- submissions to a configurable endpoint
+- `Idempotency-Key` support
+- browser context attached to each submission
 
-The OSS version should preserve that behavior while removing FlowCheck-specific branding and infrastructure assumptions.
+The public component is independent of any application's branding or backend.
 
 ## Product Shape
 
@@ -261,11 +256,11 @@ The framing here is important:
 - not "here is a generic form that can post somewhere"
 - but "here is a dev/QA feedback rail that feeds directly into issue management"
 
-## OSS Changes vs Internal Widget
+## Portability
 
-- rename `fc-feedback` to a neutral tag
-- remove FlowCheck-specific iconography
-- remove private package dependencies
+- use the neutral `feedback-widget` tag
+- keep branding configurable
+- avoid private package dependencies
 - keep the interaction model nearly intact
 - use shared Zod contracts instead of disconnected frontend/backend shapes
 - optimize for staging/dev usage
@@ -300,7 +295,7 @@ For v0.1:
 
 - use Vite + Nitro
 - keep a single repo/package setup
-- preserve the internal widget UX
+- preserve the annotation and review flow
 - use one shared Zod contract
 - support `console`, `linear`, and `webhook`
 - skip Docker, health checks, and databases

@@ -31,5 +31,8 @@ jobs:
       - name: Build demo client
         run: bun run build:client
 
-      - name: Build Nitro server
-        run: bun run build:server
+      - name: Install Chromium for integration tests
+        run: bunx playwright install --with-deps chromium
+
+      - name: Test production API and standalone widget together
+        run: bun run test
